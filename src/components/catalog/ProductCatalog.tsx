@@ -8,6 +8,7 @@ import type { ModeId } from "@/types/catalog";
 import { CatalogSection } from "./CatalogSection";
 import { EmptyState } from "./EmptyState";
 import { ProductGrid } from "./ProductGrid";
+import { Recommendations } from "./Recommendations";
 import { SortSelect } from "./SortSelect";
 
 interface ProductCatalogProps {
@@ -37,6 +38,9 @@ export function ProductCatalog({ mode, categorySlug }: ProductCatalogProps) {
         <SortSelect />
       </div>
       <p className={styles.description}>{category?.description ?? ""}</p>
+
+      {/* рекомендации — только на «Все товары» и пока посетитель ничего не ищет */}
+      {!category && !filters.search && <Recommendations mode={mode} />}
 
       {matching.length === 0 ? (
         <EmptyState icon={modeConfig.emptyResultsIcon} />

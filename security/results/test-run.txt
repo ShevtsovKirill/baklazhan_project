@@ -1,0 +1,127 @@
+   ↳ search=' OR 1=1 --: HTTP 200 (55 мс)
+▶ SQL Injection
+  ✔ классика ' OR 1=1 -- в поиске ищется как обычный текст (59.50359ms)
+   ↳ search=…UNION SELECT…admin_users: HTTP 200 (6 мс)
+  ✔ UNION SELECT для кражи хэшей паролей не срабатывает (6.641798ms)
+   ↳ search='; SELECT pg_sleep(5); --: HTTP 200 (6 мс)
+  ✔ time-based инъекция pg_sleep не задерживает ответ (7.187984ms)
+   ↳ GET /api/products/1 OR 1=1: HTTP 400 VALIDATION_ERROR (5 мс)
+  ✔ подстановка в числовой id отклоняется валидацией (400) (5.876144ms)
+   ↳ sort=price; DROP TABLE products --: HTTP 400 VALIDATION_ERROR (4 мс)
+  ✔ подстановка в ORDER BY (sort) отклоняется белым списком (400) (13.232646ms)
+   ↳ category=fruits' OR '1'='1: HTTP 400 VALIDATION_ERROR (3 мс)
+  ✔ подстановка в категорию отклоняется (400) (3.876487ms)
+   ↳ login username=admin'--: HTTP 401 INVALID_CREDENTIALS (82 мс)
+  ✔ обход входа admin'-- не работает (82.746885ms)
+   ↳ GET /api/orders/' OR '1'='1: HTTP 400 VALIDATION_ERROR (4 мс)
+  ✔ ошибки базы не раскрываются в ответе (4.773697ms)
+✔ SQL Injection (184.987931ms)
+   ↳ POST /api/orders name=<script>: HTTP 400 VALIDATION_ERROR (38 мс)
+▶ Cross-Site Scripting (XSS)
+  ✔ HTML в имени и адресе заказа отклоняется (400) (41.004374ms)
+   ↳ POST /api/admin/products name=<svg onload>: HTTP 400 VALIDATION_ERROR (6 мс)
+  ✔ HTML в названии товара (админка) отклоняется (400) (276.810447ms)
+   ↳ POST /api/feedback message=<script>…: HTTP 201 (5 мс)
+   ↳ скриншот вывода в админке: results/screenshots/xss-feedback-escaped.png
+  ✔ отзыв с <script> сохраняется как ТЕКСТ и отдаётся только как JSON (10.004839ms)
+   ↳ CSP: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  ✔ CSP сайта запрещает скрипты с чужих доменов и встраивание в iframe (7.314245ms)
+   ↳ Set-Cookie: bk_session=***; Max-Age=7200; Path=/api; Expires=Thu, 10 Dec 2026 13:51:16 GMT; HttpOnly; SameSite=Strict
+  ✔ cookie сессии недоступна JavaScript (HttpOnly) (266.479384ms)
+✔ Cross-Site Scripting (XSS) (602.796624ms)
+▶ Cross-Site Request Forgery (CSRF)
+  ✔ cookie сессии выставлена с SameSite=Strict (312.922371ms)
+   ↳ DELETE /api/admin/products/1 без X-CSRF-Token: HTTP 403 CSRF_TOKEN_INVALID (4 мс)
+  ✔ с cookie, но без CSRF-токена — 403 (удалить товар нельзя) (282.456036ms)
+   ↳ X-CSRF-Token=guess123: HTTP 403 CSRF_TOKEN_INVALID (3 мс)
+  ✔ с чужим/угаданным CSRF-токеном — 403 (3.668757ms)
+   ↳ Origin: http://evil.example: HTTP 403 FORBIDDEN_ORIGIN (3 мс)
+  ✔ запрос с Origin чужого сайта — 403, даже с верным токеном (3.365641ms)
+   ↳ POST form-urlencoded: HTTP 415 UNSUPPORTED_MEDIA_TYPE (2 мс)
+  ✔ HTML-форма с чужого сайта (application/x-www-form-urlencoded) — 415 (1.990666ms)
+   ↳ preflight с http://evil.example: Access-Control-Allow-Origin = (нет)
+  ✔ CORS: чужой сайт не может читать ответы API (2.948052ms)
+   ↳ свой Origin + верный токен: HTTP 201 (4 мс)
+  ✔ контроль: с верным токеном и своего сайта — работает (7.415707ms)
+✔ Cross-Site Request Forgery (CSRF) (615.742115ms)
+   ↳ 4 адреса админки без cookie: HTTP 401
+▶ Аутентификация
+  ✔ админка без входа — 401 (42.251896ms)
+   ↳ Cookie: bk_session=forged: HTTP 401 UNAUTHORIZED (4 мс)
+  ✔ поддельная cookie сессии — 401 (4.079449ms)
+   ↳ cookie после logout: HTTP 401 UNAUTHORIZED (2 мс)
+  ✔ после выхода старая cookie не работает (сессия удалена на сервере) (285.099268ms)
+  ✔ одинаковый ответ для неверного логина и неверного пароля (343.356756ms)
+  ✔ ответ на вход не содержит пароль или хэш (279.702138ms)
+✔ Аутентификация (955.508822ms)
+   ↳ GET чужого заказа со своим токеном: HTTP 404 NOT_FOUND (2 мс)
+▶ Контроль доступа
+  ✔ IDOR: чужой заказ нельзя открыть, зная его id (20.316813ms)
+   ↳ PATCH cancel чужого заказа: HTTP 404 NOT_FOUND (2 мс)
+  ✔ IDOR: чужой заказ нельзя отменить (9.678979ms)
+  ✔ номера заказов нельзя перебрать: id — UUID (6.695192ms)
+   ↳ GET /api/products?mode=adult: HTTP 403 AGE_VERIFICATION_REQUIRED (2 мс)
+  ✔ товары 21+ без подтверждения возраста — 403 (5.827472ms)
+   ↳ 3 поддельные cookie bk_age: HTTP 403
+  ✔ подделанная cookie возраста (без подписи сервера) не работает (7.115604ms)
+   ↳ заказ пива без cookie возраста: HTTP 403 AGE_VERIFICATION_REQUIRED (6 мс)
+  ✔ обход проверки возраста через localStorage больше не даёт купить алкоголь (6.591168ms)
+   ↳ verify: 17 лет: HTTP 403 TOO_YOUNG (3 мс)
+  ✔ несовершеннолетний не получит подтверждение возраста (3.353906ms)
+✔ Контроль доступа (60.273218ms)
+   ↳ items[].price = 1: HTTP 400 VALIDATION_ERROR (3 мс)
+▶ Подмена данных (business logic)
+  ✔ цена из запроса игнорируется — сумму считает сервер (3.319586ms)
+   ↳ status=completed, total=1: HTTP 400 VALIDATION_ERROR (2 мс)
+  ✔ mass assignment: нельзя задать статус, сумму или скидку при создании заказа (2.475051ms)
+  ✔ отрицательное и нулевое количество — 400 (7.559887ms)
+  ✔ доставка считается сервером: 1 банан = 690 + 799 ₸ (4.146644ms)
+✔ Подмена данных (business logic) (17.723093ms)
+▶ Админ не может обойти правила базы
+  ✔ отрицательная цена — 400 (3.437202ms)
+✔ Админ не может обойти правила базы (3.57029ms)
+   ↳ CSP: default-src 'none';frame-ancestors 'none'
+   ↳ X-Frame-Options: SAMEORIGIN, nosniff: nosniff
+▶ Заголовки API (helmet)
+  ✔ защитные заголовки на месте, X-Powered-By скрыт (34.977988ms)
+  ✔ ошибка сервера не раскрывает стек и пути к файлам (6.850202ms)
+✔ Заголовки API (helmet) (42.925062ms)
+   ↳ /healthy: CSP ✓ X-Frame-Options=DENY ✓ nosniff ✓ Referrer-Policy ✓
+▶ Заголовки сайта (Next.js)
+  ✔ CSP, X-Frame-Options, nosniff, Referrer-Policy; X-Powered-By скрыт (6.387361ms)
+  ✔ админка закрыта от поисковиков (noindex) (10.35659ms)
+   ↳ проверено файлов JS: 10
+  ✔ в коде сайта нет секретов (пароль админа, секрет cookie) (51.713736ms)
+✔ Заголовки сайта (Next.js) (68.712327ms)
+   ↳ POST 100 КБ: HTTP 413 PAYLOAD_TOO_LARGE (32 мс)
+▶ DoS: тяжёлые запросы
+  ✔ тело больше 10 КБ отклоняется (413) (35.358487ms)
+   ↳ 1000 позиций: HTTP 413 PAYLOAD_TOO_LARGE (5 мс)
+  ✔ 1000 позиций в заказе отклоняются (413 или 400) (5.243034ms)
+  ✔ огромное количество товара — 400 (4.288635ms)
+   ↳ search из 5000 символов %: HTTP 400 VALIDATION_ERROR (5 мс)
+  ✔ поисковый запрос длиннее 60 символов — 400 (5.822207ms)
+✔ DoS: тяжёлые запросы (51.494728ms)
+   ↳ ответы: 201 201 201 201 201 429
+   ↳ Retry-After: 58 с, RateLimit: "300-in-1min"; r=229; t=58, "20-in-1min"; r=0; t=58
+▶ DoS / спам: лимит частоты
+  ✔ после 20 отзывов за минуту с одного IP — 429 с Retry-After (17.939834ms)
+  ✔ при этом каталог продолжает работать (лимит только на запись) (3.473287ms)
+   ↳ 50 параллельных запросов: 50 × 200 за 121 мс
+  ✔ 50 параллельных запросов каталога обрабатываются без ошибок (121.999109ms)
+✔ DoS / спам: лимит частоты (143.810863ms)
+   ↳ 5 неверных паролей: 401 401 401 401 401; в среднем 270 мс на попытку (bcrypt)
+   ↳ верный пароль после 5 ошибок: HTTP 423 ACCOUNT_LOCKED (3 мс)
+▶ Brute Force
+  ✔ после 5 неверных паролей аккаунт «admin» блокируется (423) — даже для верного пароля (1357.485085ms)
+   ↳ ответы: 401 429
+  ✔ перебор с одного IP останавливается лимитом (429) (74.644061ms)
+✔ Brute Force (1432.89631ms)
+ℹ tests 51
+ℹ suites 12
+ℹ pass 51
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4475.699632

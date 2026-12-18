@@ -98,3 +98,10 @@ src/
 В `localStorage` хранятся корзина (`baklazhan:cart`), подтверждение возраста
 (`baklazhan:age-verified`) и последний режим (`baklazhan:last-mode`). Бэкенда нет —
 оформление заказа показывает подтверждение, но заказ никуда не отправляется.
+
+## Безопасность
+
+Папка [`security/`](security) — защита магазина от веб-атак: [отчёт по безопасности](security/SECURITY_REPORT.md)
+и 51 безопасный автотест (SQL Injection, XSS, CSRF, DoS, подбор пароля, обход контроля доступа).
+Запуск: поднять приложение (бэкенд :4000, фронтенд :3000) и дважды щёлкнуть `security/run-tests.bat`
+(или `npm test` в папке `security`). Подробности — в [security/README.md](security/README.md).

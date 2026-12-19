@@ -1,136 +1,135 @@
-# 🍆 Баклажан KZ — интернет-магазин на Next.js
+# 🍆 Baklazhan Market
 
-Перенос сайта «Баклажан Маркет» из одного HTML-файла на **Next.js 16 (App Router) + TypeScript**.
-Дизайн и поведение — один в один с исходной вёрсткой; изменилась только архитектура.
+A full-stack online grocery store for Almaty with three shopping modes: **Healthy**, **Treats** and **21+**.
+The shopper picks a mode first, and the site shows only the matching categories, filters and hints.
+Alcohol and tobacco open only after an age check that the server verifies.
 
-## Запуск
+Group project, IT-2604: Ilya Radionov · Kirill Shevtsov · Ruslan Zakirov · Egor Bazhan
 
-```bash
-npm install      # один раз — установить зависимости
-npm run dev      # режим разработки → http://localhost:3000
-npm run build    # сборка для продакшена
-npm run start    # запуск собранной версии
-npm run lint     # проверка кода
-```
-
-Нужен Node.js 20.9 или новее.
-
-## Страницы
-
-| Адрес                  | Что открывается                                        |
-| ---------------------- | ------------------------------------------------------ |
-| `/`                    | сразу перекидывает в режим, открытый в прошлый раз      |
-| `/healthy`             | режим «Полезное», все товары по разделам               |
-| `/junk`                | режим «Вредное»                                        |
-| `/adult`               | режим «21+» (только после проверки возраста)           |
-| `/healthy/vegetables`  | одна категория режима (так же для всех категорий)      |
-| любой другой адрес     | страница 404                                           |
-
-Тумблер в шапке переключает режимы, кнопки категорий — страницы категорий.
-Кнопка «Назад» в браузере работает, ссылкой на категорию можно поделиться.
-Все страницы собираются заранее (статическая генерация), сервер с базой данных не нужен.
-
-## Структура проекта
-
-```
-src/
-├── app/                      Страницы (роутинг Next.js: папка = адрес)
-│   ├── layout.tsx            Корневой каркас: шрифты, стили, корзина, окно 21+, всплывашка
-│   ├── page.tsx              «/» — редирект в последний режим
-│   ├── not-found.tsx         Страница 404
-│   └── [mode]/               /healthy, /junk, /adult
-│       ├── layout.tsx        Шапка, крошки, категории, фильтры, подвал — общие для режима
-│       ├── page.tsx          Каталог «Все товары»
-│       └── [category]/
-│           └── page.tsx      Каталог одной категории
-│
-├── components/               React-компоненты, сгруппированы по частям сайта
-│   ├── layout/               Header, Footer, Logo, SearchBar
-│   ├── mode-switch/          ModeSwitch — тумблер Полезное / Вредное / 21+
-│   ├── catalog/              Каталог: категории, разделы, сетка, карточка товара, сортировка
-│   ├── filters/              Левая колонка: цена, подборки, страны
-│   ├── cart/                 Корзина: кнопка в шапке, выезжающая панель, строки, итог
-│   ├── age-gate/             Окно проверки возраста и защита режима 21+
-│   └── ui/                   Общие мелкие элементы: кнопка, всплывашка, иконки
-│
-├── styles/                   ВСЕ стили — отдельно от компонентов
-│   ├── fonts.css             Подключение шрифтов (Baloo 2, Manrope)
-│   ├── theme.css             Цвета и переменные темы (var(--color-primary) и т.д.)
-│   ├── globals.css           Базовые правила для всего сайта
-│   └── <раздел>/*.module.css Стили компонентов — папки повторяют components/
-│
-├── data/                     Данные магазина
-│   ├── modes.ts              Режимы и их тексты (заголовки, подписи, слоганы)
-│   ├── categories.ts         Категории каждого режима
-│   └── products/             Товары: healthy.ts, junk.ts, adult.ts
-│
-├── context/                  Общее состояние (React Context)
-│   ├── CartContext.tsx       Корзина
-│   ├── CatalogFiltersContext.tsx  Поиск, фильтры, сортировка
-│   ├── AgeVerificationContext.tsx Проверка возраста
-│   └── ToastContext.tsx      Всплывающее сообщение
-│
-├── lib/                      Чистые функции без React-разметки
-│   ├── catalog.ts            Поиск товаров, фильтрация, сортировка
-│   ├── cart.ts               Суммы корзины и доставка
-│   ├── age.ts                Проверка даты рождения
-│   ├── storage.ts            Что хранится в localStorage
-│   ├── routes.ts             Адреса страниц
-│   └── format.ts, classNames.ts, persistentStore.ts
-│
-├── hooks/                    Свои React-хуки (Esc, текущий режим)
-├── config/shop.ts            Настройки: возраст 21, бесплатная доставка от 8 000 ₸, цена доставки
-└── types/catalog.ts          TypeScript-типы: Product, Category, ModeConfig…
-```
-
-**Правило:** компонент `components/cart/CartDrawer.tsx` → его стили в `styles/cart/CartDrawer.module.css`.
-
-## Частые задачи
-
-- **Добавить товар** — новая строка в `src/data/products/<режим>.ts`.
-- **Добавить категорию** — строка в `src/data/categories.ts`; страница `/<режим>/<slug>` появится сама.
-- **Поменять цвет** — `src/styles/theme.css`.
-- **Поменять порог бесплатной доставки или возраст** — `src/config/shop.ts`.
-- **Поменять тексты режима** (подвал, слоган, подсказка поиска) — `src/data/modes.ts`.
-
-## Что в браузере посетителя
-
-В `localStorage` хранятся корзина (`baklazhan:cart`), подтверждение возраста
-(`baklazhan:age-verified`) и последний режим (`baklazhan:last-mode`). Бэкенда нет —
-оформление заказа показывает подтверждение, но заказ никуда не отправляется.
-
-## Безопасность
-
-Папка [`security/`](security) — защита магазина от веб-атак: [отчёт по безопасности](security/SECURITY_REPORT.md)
-и 51 безопасный автотест (SQL Injection, XSS, CSRF, DoS, подбор пароля, обход контроля доступа).
-Запуск: поднять приложение (бэкенд :4000, фронтенд :3000) и дважды щёлкнуть `security/run-tests.bat`
-(или `npm test` в папке `security`). Подробности — в [security/README.md](security/README.md).
-
-## Бэкенд рекомендаций «Подобрали для вас» (Python)
-
-Простая система правил «если купил X — предложи Y». Подробное объяснение со схемой и псевдокодом — [docs/recommendations.md](docs/recommendations.md). Код в `backend/`:
-
-| Файл | Что внутри |
+| | |
 | --- | --- |
-| `rules.py` | Сами правила — одна строка `Rule(...)` на правило |
-| `engine.py` | История покупок (SQLite) и выбор лучшего сработавшего правила |
-| `catalog.py` | Читает товары прямо из `src/data/products/*.ts` — дублировать данные не нужно |
-| `app.py` | FastAPI: `POST /api/orders`, `GET /api/recommendations` |
+| **Live demo** | see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (URL and demo accounts) |
+| **Repository** | https://github.com/ShevtsovKirill/baklazhan_project |
+| **Project report** | [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) |
 
-```bash
-pip install -r backend/requirements.txt
-uvicorn app:app --app-dir backend --reload   # http://localhost:8000/docs
-pytest backend -q                            # тесты
+## Features
+
+**Shopper (role `customer`)**
+- Catalog of 130 products in 22 categories, three modes, search, price/country filters, sorting
+- Cart with a free-delivery progress bar (delivery 799 ₸, free from 8,000 ₸)
+- Checkout form with client-side and server-side validation
+- Registration, login, logout; profile; **My orders** with cancellation of a new order
+- “Picked for you” recommendations based on purchase history
+- Age check for 21+ (signed cookie, verified on the server)
+- Responsive layout from 360 px phones to desktops
+
+**Administrator (role `admin`)** — `/admin`
+- Products: full CRUD with validation
+- Orders: list, filter by status, details, status changes, deletion
+- Customers: list with order totals, block and unblock
+- Feedback: list, status, deletion; dashboard with sales and rating stats
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser] -->|HTTPS| W["frontend/<br>Next.js 16 + TypeScript"]
+  W -->|/api/*| A["backend/<br>Express 5 REST API"]
+  W -->|/api/reco/*| R["recommendations/<br>FastAPI"]
+  A --> P[(PostgreSQL)]
+  R --> S[(SQLite<br>purchase history)]
 ```
 
-Как это работает: при «Оформить заказ» сайт отправляет корзину на бэкенд вместе с анонимным
-id посетителя (`baklazhan:user-id` в localStorage). На странице «Все товары» блок «Подобрали для вас»
-запрашивает рекомендации: бэкенд проверяет все правила по истории покупок + текущей корзине,
-берёт правило с наибольшим весом и предлагает товары текущего режима, которые человек ещё не брал.
-Если ни одно правило не сработало — показывает хиты. Если бэкенд не запущен, блок просто не появляется.
+The browser talks only to the site. Next.js forwards `/api/*` to the REST API and `/api/reco/*` to the
+recommendation service, so session cookies stay first-party and no CORS is needed.
 
-Сайт ходит на свой же `/api/*`, а Next.js проксирует эти запросы на бэкенд (`next.config.ts`).
-Адрес бэкенда меняется переменной `BACKEND_URL` (по умолчанию `http://localhost:8000`), файл базы — `BAKLAZHAN_DB`.
+| Part | Stack | Folder |
+| --- | --- | --- |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, CSS Modules | [`frontend/`](frontend) |
+| REST API | Node.js 22, Express 5, zod, bcrypt, helmet, express-rate-limit | [`backend/`](backend) |
+| Database | PostgreSQL 14+ — 10 tables, foreign keys, CHECK constraints | [`backend/db/schema.sql`](backend/db/schema.sql) |
+| Recommendations | Python 3, FastAPI, 21 rules | [`recommendations/`](recommendations) |
+| Security tests | Node.js test runner, 51 tests | [`security/`](security) |
+| Deployment | Docker, Render Blueprint, GitHub Actions CI | [`Dockerfile`](Dockerfile), [`render.yaml`](render.yaml) |
 
-Проще всего запустить всё сразу: двойной клик по `start.command` в Finder (macOS). Он сам поставит
-зависимости (Python в `backend/.venv`, Node.js в `.node/`, если его нет) и откроет сайт.
+## Quick start (local)
+
+You need **Node.js 20.9+**, **PostgreSQL 14+** (or Docker) and, for recommendations, **Python 3.10+**.
+
+```bash
+# 1. Database — either Docker…
+cd backend && docker compose up -d && cd ..
+#    …or an installed PostgreSQL:
+#    CREATE USER baklazhan WITH PASSWORD 'baklazhan';
+#    CREATE DATABASE baklazhan OWNER baklazhan;
+
+# 2. REST API → http://localhost:4000/api/health
+cd backend
+cp .env.example .env
+npm install
+npm run db:migrate && npm run db:seed
+npm start
+
+# 3. Recommendations (optional) → http://localhost:8000/docs
+pip install -r recommendations/requirements.txt
+uvicorn app:app --app-dir recommendations --port 8000
+
+# 4. Site → http://localhost:3000
+cd frontend
+npm install
+npm run dev
+```
+
+On Windows, once PostgreSQL is running, double-click [`start.bat`](start.bat) (macOS/Linux: `start.sh`).
+
+### Demo accounts (local defaults from `backend/.env.example`)
+
+| Role | Where | Login | Password |
+| --- | --- | --- | --- |
+| Administrator | `/admin` | `admin` | `Baklazhan-Admin-2026` |
+| Customer | `/account` | `demo@baklazhan.kz` | `Demo-Customer-2026` |
+
+New customers can also register at `/account`.
+
+## Tests
+
+| Suite | Command | Tests |
+| --- | --- | --- |
+| REST API: CRUD, validation, auth, roles, errors (real PostgreSQL) | `cd backend && npm test` | 40 |
+| Recommendations | `pytest recommendations -q` | 30 |
+| Security: SQLi, XSS, CSRF, DoS, brute force, access control | `cd security && npm test` (app running) | 51 |
+| Frontend | `cd frontend && npm run lint && npm run build` | lint + type check |
+
+GitHub Actions runs the API, recommendation and frontend checks on every push ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+Details and the manual usability checklist: [docs/TESTING.md](docs/TESTING.md).
+
+## Documentation
+
+| Document | What's inside |
+| --- | --- |
+| [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) | Problem, goals, requirements, design decisions, results |
+| [docs/API.md](docs/API.md) | Every REST endpoint: method, access, request and response |
+| [docs/DATABASE.md](docs/DATABASE.md) | ER diagram, tables, keys and constraints |
+| [docs/TESTING.md](docs/TESTING.md) | Automated tests and usability checklist |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deploying to Render, environment variables |
+| [security/SECURITY_REPORT.md](security/SECURITY_REPORT.md) | Vulnerability analysis and protection (in Russian) |
+| [docs/recommendations.md](docs/recommendations.md) | How the recommendation rules work (in Russian) |
+| [docs/feedback-report.md](docs/feedback-report.md) | Customer survey and changes made after it (in Russian) |
+
+## Repository layout
+
+```
+frontend/         Next.js site: catalog, cart, checkout, account, admin panel
+backend/          Express REST API, PostgreSQL schema and seed data, API tests
+recommendations/  FastAPI recommendation service and its tests
+security/         Security test suite and report
+docs/             Project documentation
+deploy/           Container start script
+Dockerfile        One image: site + API + recommendations
+render.yaml       Render Blueprint: database + web service
+```
+
+## Git workflow
+
+Each feature was developed in its own branch and merged into `main`: `Front` (first version),
+`section_renaming`, `feature/nextjs-migration` (PR #1), `feature/recommendations`, `security` (PR #2).

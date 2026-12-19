@@ -25,7 +25,8 @@
 | Бэкенд (Express + PostgreSQL) | http://localhost:4000 |
 | Фронтенд (Next.js) | http://localhost:3000 |
 
-Тесты обращаются к приложению по сети, поэтому оно должно быть запущено до прогона.
+Тесты обращаются к приложению по сети, поэтому оно должно быть запущено до прогона
+(`backend/` и `frontend/` этого репозитория, см. README в корне).
 Адреса и пароль админа берутся из `.env` (шаблон — `.env.example`).
 
 ## Запуск
@@ -48,8 +49,7 @@ cp .env.example .env          # при необходимости поменят
 npm run check                 # отвечают ли бэкенд и фронтенд
 npm test                      # прогон с выводом в консоль
 npm run test:report           # то же + сохранить вывод в results/test-run.txt
-npm run audit                 # npm audit → results/npm-audit.txt (по умолчанию — фронтенд этого репозитория)
-APP_DIR=../путь/к/app npm run audit   # папка с backend/ и frontend/
+npm run audit                 # npm audit бэкенда и фронтенда → results/npm-audit.txt
 ```
 
 В Windows (cmd) вместо `cp` — `copy .env.example .env`, а `APP_DIR` задаётся так:

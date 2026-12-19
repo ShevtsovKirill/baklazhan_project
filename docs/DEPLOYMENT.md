@@ -16,9 +16,10 @@ to the recommendation service (port 8000). On every start the container runs mig
 
 | | |
 | --- | --- |
-| Site | `https://<service>.onrender.com` — filled in after the first deploy |
-| Admin panel | `/admin`, login `admin`, password set during deployment |
-| Customer | `/account`, `demo@baklazhan.kz`, password set during deployment |
+| Site | https://baklazhan-market.onrender.com |
+| Health check | https://baklazhan-market.onrender.com/api/health |
+| Admin panel | https://baklazhan-market.onrender.com/admin — login `admin`, password given to the instructor separately |
+| Customer | https://baklazhan-market.onrender.com/account — `demo@baklazhan.kz`, password given to the instructor separately; anyone can also register |
 
 The free plan puts the service to sleep after 15 minutes without visitors; the first request after that takes
 about a minute. Open the site a few minutes before the demo.

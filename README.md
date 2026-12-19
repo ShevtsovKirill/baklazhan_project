@@ -8,7 +8,7 @@ Group project, IT-2604: Ilya Radionov · Kirill Shevtsov · Ruslan Zakirov · Eg
 
 | | |
 | --- | --- |
-| **Live demo** | see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (URL and demo accounts) |
+| **Live demo** | https://baklazhan-market.onrender.com (demo accounts: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) |
 | **Repository** | https://github.com/ShevtsovKirill/baklazhan_project |
 | **Project report** | [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) |
 

@@ -21,7 +21,7 @@ export function createApp(config = defaultConfig) {
   const { security } = config;
 
   app.disable("x-powered-by"); // не сообщаем, что сервер на Express
-  app.set("trust proxy", "loopback"); // реальный IP клиента, если перед сервером стоит прокси Next.js
+  app.set("trust proxy", config.trustProxy); // реальный IP клиента, если перед сервером стоит прокси Next.js
 
   app.use(securityHeaders());
   app.use(corsPolicy(config.allowedOrigins));

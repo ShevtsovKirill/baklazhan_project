@@ -16,10 +16,13 @@ export const config = {
   isProduction,
   databaseUrl: required("DATABASE_URL", "postgres://baklazhan:baklazhan@localhost:5432/baklazhan"),
   /** Список разрешённых адресов фронтенда через запятую */
-  allowedOrigins: required("FRONTEND_ORIGIN", "http://localhost:3000")
+  // на Render адрес сайта известен заранее: RENDER_EXTERNAL_URL
+  allowedOrigins: required("FRONTEND_ORIGIN", env.RENDER_EXTERNAL_URL ?? "http://localhost:3000")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),
+  /** Каким прокси доверять при определении IP клиента (лимиты запросов). Express: «loopback, uniquelocal» */
+  trustProxy: env.TRUST_PROXY ?? "loopback",
   cookieSecret: required("COOKIE_SECRET", isProduction ? undefined : "dev-only-cookie-secret-change-me-please"),
 
   // --- правила магазина (совпадают с src/config/shop.ts фронтенда) ---

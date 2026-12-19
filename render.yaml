@@ -1,0 +1,35 @@
+# Render Blueprint: Dashboard → New → Blueprint → этот репозиторий.
+# Создаёт базу PostgreSQL и веб-сервис с магазином (Dockerfile в корне).
+# При создании Render спросит пароли администратора и демо-покупателя (sync: false).
+
+databases:
+  - name: baklazhan-db
+    plan: free
+    databaseName: baklazhan
+    user: baklazhan
+
+services:
+  - type: web
+    name: baklazhan-market
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: baklazhan-db
+          property: connectionString
+      - key: COOKIE_SECRET
+        generateValue: true
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_CUSTOMER_EMAIL
+        value: demo@baklazhan.kz
+      - key: DEMO_CUSTOMER_PASSWORD
+        sync: false
+      # IP клиента для лимитов запросов: доверяем прокси внутри контейнера и сети Render
+      - key: TRUST_PROXY
+        value: loopback, uniquelocal

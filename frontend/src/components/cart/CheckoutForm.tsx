@@ -8,6 +8,7 @@ import { useProducts } from "@/context/ProductsContext";
 import { ApiError, api } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { checkAddress, checkName, checkPhone, collectErrors } from "@/lib/validation";
+import { rememberPurchase } from "@/lib/recommendations";
 import { cartStore, customerStore, lastOrderStore } from "@/lib/storage";
 import styles from "@/styles/cart/Checkout.module.css";
 import type { CustomerSession } from "@/types/account";
@@ -78,6 +79,8 @@ export function CheckoutForm({ onBack, onSuccess }: CheckoutFormProps) {
         },
       });
       lastOrderStore.set({ id: order.id, number: order.number, accessToken });
+      // история покупок для «Подобрали для вас» (если сервис рекомендаций выключен — ничего не случится)
+      void rememberPurchase(Object.fromEntries(lines.map((line) => [line.product.id, line.quantity])));
       customerStore.set(remember ? { name: form.name, phone: form.phone, address: form.address } : null);
       clear();
       onSuccess(order);

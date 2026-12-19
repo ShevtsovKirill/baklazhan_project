@@ -1,14 +1,16 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useAgeVerification } from "@/context/AgeVerificationContext";
 import { useCart } from "@/context/CartContext";
 import { useProducts } from "@/context/ProductsContext";
 import { ApiError, api } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
+import { checkAddress, checkName, checkPhone, collectErrors } from "@/lib/validation";
 import { cartStore, customerStore, lastOrderStore } from "@/lib/storage";
 import styles from "@/styles/cart/Checkout.module.css";
+import type { CustomerSession } from "@/types/account";
 import type { OrderResponse } from "@/types/order";
 
 interface CheckoutFormProps {
@@ -29,14 +31,42 @@ export function CheckoutForm({ onBack, onSuccess }: CheckoutFormProps) {
   const [error, setError] = useState("");
   const [isSending, setIsSending] = useState(false);
 
-  const update = (field: keyof typeof form) => (e: { target: { value: string } }) =>
+  const [account, setAccount] = useState<CustomerSession["customer"] | null>(null);
+
+  // вошедшему покупателю подставляем имя и телефон из профиля, а заказ попадёт в «Мои заказы»
+  useEffect(() => {
+    api<CustomerSession>("/account/me")
+      .then(({ customer }) => {
+        setAccount(customer);
+        setForm((current) => ({
+          ...current,
+          name: current.name || customer.name,
+          phone: current.phone || customer.phone || "",
+        }));
+      })
+      .catch(() => setAccount(null));
+  }, []);
+
+  const update = (field: keyof typeof form) => (e: { target: { value: string } }) => {
     setForm((current) => ({ ...current, [field]: e.target.value }));
+    setFieldErrors((current) => ({ ...current, [`customer.${field}`]: "" }));
+  };
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setIsSending(true);
     setError("");
-    setFieldErrors({});
+
+    // проверка в браузере: покупатель сразу видит, что исправить (сервер проверит ещё раз)
+    const errors = collectErrors({
+      "customer.name": checkName(form.name),
+      "customer.phone": checkPhone(form.phone),
+      "customer.address": checkAddress(form.address),
+      comment: form.comment.length > 500 ? "Максимум 500 символов" : undefined,
+    });
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    setIsSending(true);
 
     try {
       const { order, accessToken } = await api<OrderResponse>("/orders", {
@@ -108,6 +138,8 @@ export function CheckoutForm({ onBack, onSuccess }: CheckoutFormProps) {
       <Field label="Комментарий курьеру" error={fieldErrors.comment}>
         <textarea value={form.comment} onChange={update("comment")} rows={2} maxLength={500} />
       </Field>
+
+      {account && <p className={styles.hint}>Заказ сохранится в «Моих заказах» ({account.email})</p>}
 
       <label className={styles.remember}>
         <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />

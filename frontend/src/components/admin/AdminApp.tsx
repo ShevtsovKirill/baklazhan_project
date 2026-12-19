@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { cn } from "@/lib/classNames";
 import styles from "@/styles/admin/Admin.module.css";
+import { CustomersTab } from "./CustomersTab";
 import { FeedbackTab } from "./FeedbackTab";
 import { LoginForm } from "./LoginForm";
 import { OrdersTab } from "./OrdersTab";
@@ -26,6 +27,7 @@ export type AdminApi = <T>(path: string, options?: Parameters<typeof api>[1]) =>
 const TABS = [
   { id: "orders", title: "📦 Заказы" },
   { id: "products", title: "🛒 Товары" },
+  { id: "customers", title: "👥 Покупатели" },
   { id: "feedback", title: "💬 Отзывы" },
 ] as const;
 
@@ -95,6 +97,7 @@ export function AdminApp() {
         <StatsBar adminApi={adminApi} version={statsVersion} />
         {tab === "orders" && <OrdersTab adminApi={adminApi} />}
         {tab === "products" && <ProductsTab adminApi={adminApi} />}
+        {tab === "customers" && <CustomersTab adminApi={adminApi} />}
         {tab === "feedback" && <FeedbackTab adminApi={adminApi} />}
       </main>
     </div>

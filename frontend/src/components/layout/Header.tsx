@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CartButton } from "@/components/cart/CartButton";
 import { ModeSwitch } from "@/components/mode-switch/ModeSwitch";
 import { UserIcon } from "@/components/ui/icons";
@@ -18,10 +19,10 @@ export function Header({ mode }: { mode: ModeId }) {
         <div className={styles.actions}>
           <ModeSwitch mode={mode} />
 
-          {/* профиль (пока без действия) */}
-          <button type="button" className={styles.profileButton} aria-label="Профиль">
+          {/* личный кабинет: вход, регистрация, «Мои заказы» */}
+          <Link href="/account" className={styles.profileButton} aria-label="Личный кабинет" title="Личный кабинет">
             <UserIcon />
-          </button>
+          </Link>
 
           <CartButton />
         </div>

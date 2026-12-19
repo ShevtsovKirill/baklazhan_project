@@ -1,0 +1,39 @@
+/* «Ничего не найдено» */
+.empty {
+  text-align: center;
+  padding: 70px 20px;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.icon {
+  font-size: 54px;
+  margin-bottom: 10px;
+}
+
+/* подсказка «Нашлось в других режимах» */
+.elsewhere {
+  margin: 22px auto 0;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.elsewhereTitle {
+  color: var(--color-text);
+  font-weight: 800;
+}
+
+.elsewhereButton {
+  background: var(--color-primary);
+  color: white;
+  font-weight: 800;
+  font-size: 15px;
+  border-radius: 14px;
+  padding: 13px 16px;
+}
+
+.elsewhereButton:hover {
+  background: var(--color-primary-dark);
+}

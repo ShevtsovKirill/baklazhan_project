@@ -1,0 +1,65 @@
+/* Информационные страницы (/delivery) */
+.page {
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+}
+
+.back {
+  color: var(--color-primary-text);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: 34px;
+  margin: 14px 0 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+
+.card {
+  background: var(--color-surface);
+  border-radius: 20px;
+  padding: 18px;
+}
+
+.card h2 {
+  font-family: var(--font-heading);
+  font-size: 19px;
+  margin: 6px 0 6px;
+}
+
+.card p {
+  margin: 0;
+  color: var(--color-muted);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.icon {
+  font-size: 32px;
+}
+
+.contact {
+  margin-top: 26px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.contact a {
+  color: var(--color-primary-text);
+}
+
+.inlineButton {
+  color: var(--color-primary-text);
+  font-weight: 800;
+  font-size: 15px;
+  padding: 0;
+}

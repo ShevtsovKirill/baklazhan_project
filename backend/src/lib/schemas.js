@@ -103,6 +103,41 @@ export const login = z
   })
   .strict();
 
+// ---------- аккаунт покупателя ----------
+const email = z.string().trim().toLowerCase().max(120).pipe(z.email("Неверный e-mail"));
+
+/** Пароль: от 8 символов, хотя бы одна буква и одна цифра */
+const newPassword = z
+  .string()
+  .min(8, "Пароль должен быть не короче 8 символов")
+  .max(200)
+  .refine((value) => /\p{L}/u.test(value) && /\d/.test(value), "Пароль должен содержать буквы и цифры");
+
+export const customerRegister = z
+  .object({
+    name: plainText(2, 60),
+    email,
+    phone: kzPhone.optional(),
+    password: newPassword,
+  })
+  .strict();
+
+export const customerLogin = z
+  .object({
+    email: z.string().trim().toLowerCase().min(1).max(120),
+    password: z.string().min(1).max(200),
+  })
+  .strict();
+
+export const customerProfile = z
+  .object({
+    name: plainText(2, 60),
+    phone: z.union([z.literal(""), kzPhone]).optional(),
+  })
+  .strict();
+
+export const customerStatus = z.object({ isActive: z.boolean() }).strict();
+
 // ---------- товары (админка) ----------
 export const productInput = z
   .object({

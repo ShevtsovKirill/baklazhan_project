@@ -4,6 +4,7 @@ import { config as defaultConfig } from "./config.js";
 import { query } from "./db/pool.js";
 import { errorHandler, notFoundHandler } from "./middleware/errors.js";
 import { corsPolicy, limiter, originCheck, requireJson, securityHeaders } from "./middleware/security.js";
+import { accountRouter } from "./routes/account.js";
 import { adminRouter } from "./routes/admin.js";
 import { ageRouter } from "./routes/age.js";
 import { authRouter } from "./routes/auth.js";
@@ -54,6 +55,12 @@ export function createApp(config = defaultConfig) {
     limiter(security.rateLimits.login, "TOO_MANY_LOGIN_ATTEMPTS", { skipSuccessfulRequests: true }),
   );
   app.use("/api/auth", authRouter);
+  app.use(
+    "/api/account/login",
+    limiter(security.rateLimits.login, "TOO_MANY_LOGIN_ATTEMPTS", { skipSuccessfulRequests: true }),
+  );
+  app.use("/api/account/register", writes);
+  app.use("/api/account", accountRouter);
   app.use("/api/admin", adminRouter);
 
   app.use(notFoundHandler);

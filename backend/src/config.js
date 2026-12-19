@@ -34,6 +34,7 @@ export const config = {
   // --- безопасность ---
   security: {
     sessionTtlMs: 2 * 60 * 60 * 1000, // сессия администратора — 2 часа
+    customerSessionTtlMs: 7 * 24 * 60 * 60 * 1000, // сессия покупателя — 7 дней
     ageCookieTtlMs: 30 * 24 * 60 * 60 * 1000, // подтверждение возраста — 30 дней
     bcryptRounds: 12,
     maxLoginFailures: 5, // после 5 неверных паролей аккаунт блокируется…

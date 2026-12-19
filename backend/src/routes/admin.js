@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { query } from "../db/pool.js";
 import { notFound, parse } from "../lib/http.js";
-import { feedbackStatus, idParam, orderStatus, productInput, uuidParam } from "../lib/schemas.js";
+import { customerStatus, feedbackStatus, idParam, orderStatus, productInput, uuidParam } from "../lib/schemas.js";
 import { requireAdmin, requireCsrf } from "../middleware/auth.js";
 import { getProduct, listProducts } from "../services/catalog.js";
 import { deleteOrder, getOrder, listOrders, updateOrderStatus } from "../services/orders.js";
@@ -13,6 +13,7 @@ import { z } from "zod";
 //   Товары:   GET /products  GET /products/:id  POST /products  PUT /products/:id  DELETE /products/:id
 //   Заказы:   GET /orders  GET /orders/:id  PATCH /orders/:id  DELETE /orders/:id
 //   Отзывы:   GET /feedback  PATCH /feedback/:id  DELETE /feedback/:id
+//   Покупатели: GET /customers  PATCH /customers/:id  (заблокировать / разблокировать)
 //   Сводка:   GET /stats
 
 export const adminRouter = Router();
@@ -133,4 +134,39 @@ adminRouter.get("/stats", async (_req, res) => {
       (SELECT COUNT(*) FROM feedback)::int AS feedback,
       (SELECT ROUND(AVG(rating)::numeric, 1) FROM feedback) AS "averageRating"`);
   res.json(rows[0]);
+});
+
+// ---------------- покупатели ----------------
+
+adminRouter.get("/customers", async (_req, res) => {
+  const { rows } = await query(
+    `SELECT c.id, c.email, c.name, c.phone, c.is_active, c.created_at,
+            COUNT(o.id)::int AS orders_count, COALESCE(SUM(o.total), 0)::int AS orders_total
+       FROM customers c LEFT JOIN orders o ON o.customer_id = c.id AND o.status <> 'cancelled'
+      GROUP BY c.id ORDER BY c.created_at DESC LIMIT 500`,
+  );
+  const customers = rows.map((c) => ({
+    id: c.id,
+    email: c.email,
+    name: c.name,
+    phone: c.phone,
+    isActive: c.is_active,
+    createdAt: c.created_at,
+    ordersCount: c.orders_count,
+    ordersTotal: c.orders_total,
+  }));
+  res.json({ customers, count: customers.length });
+});
+
+adminRouter.patch("/customers/:id", async (req, res) => {
+  const { id } = parse(idParam, req.params);
+  const { isActive } = parse(customerStatus, req.body);
+  const { rows } = await query("UPDATE customers SET is_active = $2 WHERE id = $1 RETURNING id, is_active", [
+    id,
+    isActive,
+  ]);
+  if (!rows[0]) throw notFound("Покупатель");
+  // заблокированный покупатель сразу выходит со всех устройств
+  if (!isActive) await query("DELETE FROM customer_sessions WHERE customer_id = $1", [id]);
+  res.json({ customer: { id: rows[0].id, isActive: rows[0].is_active } });
 });

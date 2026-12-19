@@ -106,3 +106,31 @@ CREATE TABLE IF NOT EXISTS sessions (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS sessions_expires_idx ON sessions(expires_at);
+
+-- Покупатели: вторая роль после администратора. Регистрируются сами,
+-- видят и отменяют свои заказы. Пароль хранится только как bcrypt-хэш.
+CREATE TABLE IF NOT EXISTS customers (
+  id               SERIAL PRIMARY KEY,
+  email            TEXT NOT NULL UNIQUE CHECK (email = lower(email) AND char_length(email) <= 120),
+  name             TEXT NOT NULL CHECK (char_length(name) BETWEEN 2 AND 60),
+  phone            TEXT,
+  password_hash    TEXT NOT NULL,
+  is_active        BOOLEAN NOT NULL DEFAULT TRUE,     -- FALSE = заблокирован администратором
+  failed_attempts  INTEGER NOT NULL DEFAULT 0,
+  locked_until     TIMESTAMPTZ,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Сессии покупателей (отдельно от сессий администраторов)
+CREATE TABLE IF NOT EXISTS customer_sessions (
+  token_hash   TEXT PRIMARY KEY,
+  customer_id  INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  csrf_token   TEXT NOT NULL,
+  expires_at   TIMESTAMPTZ NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS customer_sessions_expires_idx ON customer_sessions(expires_at);
+
+-- Заказ вошедшего покупателя привязан к его аккаунту (гостевой заказ — customer_id IS NULL)
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS orders_customer_idx ON orders(customer_id);

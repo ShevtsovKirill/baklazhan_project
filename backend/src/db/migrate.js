@@ -6,7 +6,7 @@ import { pool } from "./pool.js";
 //   npm run db:migrate          — создать недостающие таблицы
 //   node src/db/migrate.js --reset — удалить всё и создать заново (данные пропадут!)
 
-const TABLES = ["sessions", "admin_users", "feedback", "order_items", "orders", "products", "categories", "modes"];
+const TABLES = ["customer_sessions", "sessions", "admin_users", "feedback", "order_items", "orders", "customers", "products", "categories", "modes"];
 
 export async function migrate({ reset = false } = {}) {
   if (reset) {

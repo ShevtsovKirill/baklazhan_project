@@ -21,6 +21,7 @@ function toOrder(row, items) {
     delivery: row.delivery,
     total: row.total,
     hasAgeRestricted: row.has_age_restricted,
+    customerId: row.customer_id ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     ...(items && {
@@ -39,7 +40,7 @@ function toOrder(row, items) {
  * Создаёт заказ.
  * @returns { order, accessToken } — токен показывается один раз, в базе только его хэш
  */
-export async function createOrder({ items, customer, comment }, { isAgeVerified }) {
+export async function createOrder({ items, customer, comment }, { isAgeVerified, customerId = null }) {
   return transaction(async (client) => {
     // актуальные цены и признак «21+» из базы
     const ids = items.map((item) => item.productId);
@@ -67,11 +68,11 @@ export async function createOrder({ items, customer, comment }, { isAgeVerified 
 
     const { rows } = await client.query(
       `INSERT INTO orders (access_token_hash, customer_name, phone, address, comment,
-                           subtotal, delivery, total, has_age_restricted)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                           subtotal, delivery, total, has_age_restricted, customer_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING *`,
       [sha256(accessToken), customer.name, customer.phone, customer.address, comment || null,
-        subtotal, delivery, subtotal + delivery, hasAgeRestricted],
+        subtotal, delivery, subtotal + delivery, hasAgeRestricted, customerId],
     );
     const order = rows[0];
 
@@ -115,6 +116,36 @@ export async function cancelOrderByCustomer(id, accessToken) {
   }
   await query("UPDATE orders SET status = 'cancelled', updated_at = now() WHERE id = $1", [id]);
   return { ...order, status: "cancelled" };
+}
+
+// ---------- для вошедшего покупателя ----------
+
+/** Мои заказы: новые сверху, со строками заказа */
+export async function listOrdersOfCustomer(customerId) {
+  const { rows } = await query(
+    "SELECT * FROM orders WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 100",
+    [customerId],
+  );
+  if (rows.length === 0) return [];
+  const { rows: items } = await query(
+    "SELECT * FROM order_items WHERE order_id = ANY($1::uuid[]) ORDER BY id",
+    [rows.map((row) => row.id)],
+  );
+  return rows.map((row) => toOrder(row, items.filter((item) => item.order_id === row.id)));
+}
+
+/** Покупатель отменяет СВОЙ заказ, пока его не подтвердили. Чужой заказ — 404, как будто его нет */
+export async function cancelOrderOfCustomer(id, customerId) {
+  const { rows } = await query("SELECT * FROM orders WHERE id = $1 AND customer_id = $2", [id, customerId]);
+  if (!rows[0]) throw new HttpError(404, "NOT_FOUND", "Заказ не найден");
+  if (rows[0].status !== "new") {
+    throw new HttpError(409, "ORDER_LOCKED", "Заказ уже подтверждён — отменить можно по телефону");
+  }
+  const { rows: updated } = await query(
+    "UPDATE orders SET status = 'cancelled', updated_at = now() WHERE id = $1 RETURNING *",
+    [id],
+  );
+  return toOrder(updated[0], await loadItems(id));
 }
 
 // ---------- для админки ----------

@@ -62,11 +62,27 @@ export async function seedAdmin(username, password) {
   return true;
 }
 
+/** Демо-покупатель для показа «Моих заказов» (DEMO_CUSTOMER_EMAIL / DEMO_CUSTOMER_PASSWORD) */
+export async function seedCustomer(email, password, name = "Демо Покупатель") {
+  if (!email || !password) return false;
+  const hash = await bcrypt.hash(password, config.security.bcryptRounds);
+  await pool.query(
+    `INSERT INTO customers (email, name, phone, password_hash) VALUES (lower($1), $2, '+77770000000', $3)
+     ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash, is_active = TRUE,
+       failed_attempts = 0, locked_until = NULL`,
+    [email, name, hash],
+  );
+  return true;
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const count = await seedCatalog();
   console.log(`Каталог загружен: ${count} товаров`);
   if (await seedAdmin(process.env.ADMIN_USERNAME, process.env.ADMIN_PASSWORD)) {
     console.log(`Администратор «${process.env.ADMIN_USERNAME}» готов`);
+  }
+  if (await seedCustomer(process.env.DEMO_CUSTOMER_EMAIL, process.env.DEMO_CUSTOMER_PASSWORD)) {
+    console.log(`Демо-покупатель «${process.env.DEMO_CUSTOMER_EMAIL}» готов`);
   }
   await pool.end();
 }
